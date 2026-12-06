@@ -1,0 +1,37 @@
+{
+  "id": "smart_shield",
+  "name": "Smart Anti-Restream Shield",
+  "version": "1.0.0",
+  "description": "Real-time anti-restream & line-sharing protection for NexPanel (<5ms connect hook). Detects restream User-Agents (FFmpeg/Lavf/Flussonic/XUI/O11/bots), rapid IP/country hopping, and channel scanners. Safe Alert-Only default, granular auto-block toggles, per-line Shield tab, Whitelist, and Dashboard widget.",
+  "author": {
+    "nickname": "Mafy87",
+    "url": "https://github.com/Mafy87/nexpanel-smart-shield"
+  },
+  "requires": { "api": 2 },
+  "service": {
+    "command": ["python3", "server/main.py"]
+  },
+  "hooks": { "connect": "/connect" },
+  "events": ["viewer"],
+  "menu": [
+    { "label": "Smart Shield", "path": "/" }
+  ],
+  "ui": {
+    "widgets": [
+      { "label": "Smart Anti-Restream Shield", "path": "/widget", "height": 235 }
+    ],
+    "tabs": [
+      { "on": "lines", "label": "Shield", "path": "/line", "height": 340 }
+    ]
+  },
+  "settings": [
+    { "key": "block_restream_ua", "label": "Auto-block restream User-Agents (FFmpeg/Lavf/Flussonic/XUI/bots)", "type": "toggle", "default": false },
+    { "key": "block_ip_hop", "label": "Auto-block rapid IP / country hopping", "type": "toggle", "default": false },
+    { "key": "block_rapid_scan", "label": "Auto-block rapid channel scanners", "type": "toggle", "default": false },
+    { "key": "max_ips_10m", "label": "Alert/block threshold: distinct IPs in 10 min", "type": "number", "default": 4 },
+    { "key": "max_countries_10m", "label": "Alert/block threshold: distinct countries in 10 min", "type": "number", "default": 2 },
+    { "key": "max_channels_60s", "label": "Alert/block threshold: distinct channels in 60s", "type": "number", "default": 20 },
+    { "key": "extra_bad_uas", "label": "Extra blocked User-Agent keywords (comma-separated)", "type": "text", "default": "" },
+    { "key": "language", "label": "UI Language (en / ro / es / de / fr)", "type": "text", "default": "en" }
+  ]
+}

@@ -1,0 +1,259 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <script src="/modules/sdk.js" data-module="smart_shield"></script>
+  <style>
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 900px) { .grid4 { grid-template-columns: repeat(2, 1fr); } }
+    .card { background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .stat { text-align: center; padding: 12px; border-radius: 10px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.2); }
+    .stat-num { font-size: 24px; font-weight: 700; }
+    .c-red { color: #f87171; }
+    .c-amber { color: #fbbf24; }
+    .c-sky { color: #38bdf8; }
+    .c-ok { color: #34d399; }
+    .muted { color: #94a3b8; font-size: 13px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(56,189,248,0.15); color: #38bdf8; }
+    .pill-red { background: rgba(239,68,68,0.18); color: #f87171; }
+    .pill-amber { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .pill-ok { background: rgba(16,185,129,0.18); color: #34d399; }
+    body.widget-mode { padding: 8px 12px; margin: 0; overflow-x: hidden; }
+    .w-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .w-box { text-align: center; padding: 6px; border-radius: 8px; background: rgba(30,41,59,0.65); border: 1px solid rgba(148,163,184,0.15); }
+    .w-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
+    .w-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script>
+const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const app = document.getElementById("app");
+const fmtDt = (t) => { try { return new Date(t).toLocaleString(); } catch { return ""; } };
+
+const UI = {
+  en: {
+    title: "Smart Anti-Restream Shield",
+    sub: "Real-time <5ms connection inspection — restream User-Agents, IP/country hopping & channel scanners",
+    alerts24: "Alerts (24h)", blocked24: "Blocked (24h)", ua24: "Restream UA", hop24: "IP / Country Hop",
+    modeAlert: "Alert Only", modeBlock: "Auto-Block Active",
+    recentTitle: "Recent Security Alerts", clearBtn: "Clear Alerts",
+    thTime: "Time", thLine: "Line", thRule: "Rule", thAct: "Action", thIp: "IP / Country", thDetail: "Details / User-Agent", thOp: "Whitelist",
+    wlAdd: "Whitelist", wlRem: "Remove", wlTitle: "Whitelisted Lines (Excluded from Shield)",
+    noAlerts: "No suspicious activity detected yet. All connections look clean!",
+    noWl: "No whitelisted lines.",
+    rUa: "Restream UA", rIp: "IP Hop", rCountry: "Country Hop", rScan: "Scanner",
+    aBlocked: "Blocked", aAlert: "Alert",
+    lineTitle: "Shield Activity —", lineWlOn: "Whitelisted (ignored by Shield)", lineWlOff: "Protected by Shield",
+    recentIps: "IPs seen (10m):", recentCountries: "Countries (10m):", checked: "checked"
+  },
+  ro: {
+    title: "Smart Anti-Restream Shield",
+    sub: "Protecție în timp real (<5ms) — detectare User-Agent restream, IP/țară hopping și scannere de canale",
+    alerts24: "Alerte (24h)", blocked24: "Blocate (24h)", ua24: "UA Restream", hop24: "IP / Țară Hop",
+    modeAlert: "Doar Alertă", modeBlock: "Auto-Block Activ",
+    recentTitle: "Alerte Recente de Securitate", clearBtn: "Curăță Alertele",
+    thTime: "Ora", thLine: "Linie", thRule: "Regulă", thAct: "Acțiune", thIp: "IP / Țară", thDetail: "Detalii / User-Agent", thOp: "Whitelist",
+    wlAdd: "Whitelist", wlRem: "Scoate", wlTitle: "Linii pe Whitelist (Excluse din Shield)",
+    noAlerts: "Nicio activitate suspectă detectată încă. Toate conexiunile sunt curate!",
+    noWl: "Nicio linie în Whitelist.",
+    rUa: "UA Restream", rIp: "IP Hop", rCountry: "Țară Hop", rScan: "Scanner",
+    aBlocked: "Blocat", aAlert: "Alertă",
+    lineTitle: "Activitate Shield —", lineWlOn: "Pe Whitelist (ignorată de Shield)", lineWlOff: "Protejată de Shield",
+    recentIps: "IP-uri (10m):", recentCountries: "Țări (10m):", checked: "verificate"
+  },
+  es: {
+    title: "Smart Anti-Restream Shield", sub: "Protección en tiempo real (<5ms) contra restream, IP hopping y escáneres",
+    alerts24: "Alertas (24h)", blocked24: "Bloqueadas (24h)", ua24: "UA Restream", hop24: "IP / País Hop",
+    modeAlert: "Solo Alerta", modeBlock: "Auto-Bloqueo", recentTitle: "Alertas Recientes", clearBtn: "Limpiar",
+    thTime: "Hora", thLine: "Línea", thRule: "Regla", thAct: "Acción", thIp: "IP / País", thDetail: "Detalles / UA", thOp: "Whitelist",
+    wlAdd: "Whitelist", wlRem: "Quitar", wlTitle: "Líneas en Whitelist", noAlerts: "Sin actividad sospechosa.",
+    noWl: "Sin líneas en Whitelist.", rUa: "UA Restream", rIp: "IP Hop", rCountry: "País Hop", rScan: "Escáner",
+    aBlocked: "Bloqueado", aAlert: "Alerta", lineTitle: "Shield —", lineWlOn: "En Whitelist", lineWlOff: "Protegida",
+    recentIps: "IPs (10m):", recentCountries: "Países (10m):", checked: "comprobadas"
+  },
+  de: {
+    title: "Smart Anti-Restream Shield", sub: "Echtzeit-Schutz (<5ms) gegen Restream-UAs, IP-Hopping & Scanner",
+    alerts24: "Alarme (24h)", blocked24: "Blockiert (24h)", ua24: "Restream-UA", hop24: "IP / Land Hop",
+    modeAlert: "Nur Alarm", modeBlock: "Auto-Block Aktiv", recentTitle: "Letzte Alarme", clearBtn: "Leeren",
+    thTime: "Zeit", thLine: "Linie", thRule: "Regel", thAct: "Aktion", thIp: "IP / Land", thDetail: "Details / UA", thOp: "Whitelist",
+    wlAdd: "Whitelist", wlRem: "Entfernen", wlTitle: "Whitelist-Linien", noAlerts: "Keine verdächtige Aktivität.",
+    noWl: "Keine Whitelist-Einträge.", rUa: "Restream-UA", rIp: "IP-Hop", rCountry: "Land-Hop", rScan: "Scanner",
+    aBlocked: "Blockiert", aAlert: "Alarm", lineTitle: "Shield —", lineWlOn: "Auf Whitelist", lineWlOff: "Geschützt",
+    recentIps: "IPs (10m):", recentCountries: "Länder (10m):", checked: "geprüft"
+  },
+  fr: {
+    title: "Smart Anti-Restream Shield", sub: "Protection temps réel (<5ms) contre le restream, IP hopping et scanners",
+    alerts24: "Alertes (24h)", blocked24: "Bloquées (24h)", ua24: "UA Restream", hop24: "IP / Pays Hop",
+    modeAlert: "Alerte seule", modeBlock: "Auto-Blocage", recentTitle: "Alertes Récentes", clearBtn: "Effacer",
+    thTime: "Heure", thLine: "Ligne", thRule: "Règle", thAct: "Action", thIp: "IP / Pays", thDetail: "Détails / UA", thOp: "Whitelist",
+    wlAdd: "Whitelist", wlRem: "Retirer", wlTitle: "Lignes en Whitelist", noAlerts: "Aucune activité suspecte.",
+    noWl: "Aucune ligne en Whitelist.", rUa: "UA Restream", rIp: "IP Hop", rCountry: "Pays Hop", rScan: "Scanner",
+    aBlocked: "Bloqué", aAlert: "Alerte", lineTitle: "Shield —", lineWlOn: "En Whitelist", lineWlOff: "Protégée",
+    recentIps: "IPs (10m) :", recentCountries: "Pays (10m) :", checked: "vérifiées"
+  }
+};
+
+let T = UI.en;
+
+function ruleBadge(r) {
+  if (r === "restream_ua") return `<span class="pill pill-red">${esc(T.rUa)}</span>`;
+  if (r === "country_hop") return `<span class="pill pill-amber">${esc(T.rCountry)}</span>`;
+  if (r === "ip_hop") return `<span class="pill pill-amber">${esc(T.rIp)}</span>`;
+  return `<span class="pill">${esc(T.rScan)}</span>`;
+}
+function actBadge(a) {
+  return a === "blocked"
+    ? `<span class="pill pill-red">${esc(T.aBlocked)}</span>`
+    : `<span class="pill pill-amber">${esc(T.aAlert)}</span>`;
+}
+
+async function renderWidget() {
+  document.body.classList.add("widget-mode");
+  const st = await NexPanel.api("/status");
+  if (st && st.language && UI[st.language]) T = UI[st.language];
+  const s = st.stats_24h || {};
+  const anyBlock = st.mode && (st.mode.block_restream_ua || st.mode.block_ip_hop || st.mode.block_rapid_scan);
+  const rows = (st.alerts || []).slice(0, 4);
+  app.innerHTML = `
+    <div class="w-stats">
+      <div class="w-box"><div class="c-amber" style="font-size:18px;font-weight:700;">${s.total || 0}</div><div class="muted" style="font-size:10px;">${esc(T.alerts24)}</div></div>
+      <div class="w-box"><div class="c-red" style="font-size:18px;font-weight:700;">${s.blocked || 0}</div><div class="muted" style="font-size:10px;">${esc(T.blocked24)}</div></div>
+      <div class="w-box"><div class="${anyBlock ? "c-ok" : "c-sky"}" style="font-size:12px;font-weight:700;padding-top:4px;">${esc(anyBlock ? T.modeBlock : T.modeAlert)}</div><div class="muted" style="font-size:10px;">${st.counters ? st.counters.checked : 0} ${esc(T.checked)}</div></div>
+    </div>
+    ${rows.length ? rows.map((a) => `
+      <div class="w-row">
+        <span><b>${esc(a.username)}</b> <span class="muted">${esc(a.ip)} ${esc(a.country)}</span></span>
+        <span>${ruleBadge(a.rule)} ${actBadge(a.action)}</span>
+      </div>
+    `).join("") : `<div class="muted">${esc(T.noAlerts)}</div>`}
+  `;
+}
+
+async function renderLineTab() {
+  const id = (NexPanel.params && NexPanel.params().id) || new URLSearchParams(location.hash.split("?")[1] || "").get("id");
+  const d = await NexPanel.api(`/line_info?id=${encodeURIComponent(id || 0)}`);
+  if (d && d.language && UI[d.language]) T = UI[d.language];
+  const l = d.line || { id, username: "#" + id };
+  app.innerHTML = `
+    <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+      <div>
+        <h3 style="margin:0;">${esc(T.lineTitle)} ${esc(l.username)}</h3>
+        <div class="muted">${esc(T.recentIps)} ${(d.recent_ips || []).join(", ") || "—"} · ${esc(T.recentCountries)} ${(d.recent_countries || []).join(", ") || "—"}</div>
+      </div>
+      <div class="row">
+        <span class="pill ${d.whitelisted ? "pill-ok" : ""}">${esc(d.whitelisted ? T.lineWlOn : T.lineWlOff)}</span>
+        <button type="button" id="wl-btn">${esc(d.whitelisted ? T.wlRem : T.wlAdd)}</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>${esc(T.thTime)}</th><th>${esc(T.thRule)}</th><th>${esc(T.thAct)}</th><th>${esc(T.thIp)}</th><th>${esc(T.thDetail)}</th></tr></thead>
+      <tbody>
+        ${(d.alerts || []).length ? d.alerts.map((a) => `
+          <tr>
+            <td class="muted">${fmtDt(a.created_at)}</td>
+            <td>${ruleBadge(a.rule)}</td>
+            <td>${actBadge(a.action)}</td>
+            <td>${esc(a.ip)} ${esc(a.country)}</td>
+            <td class="muted">${esc(a.detail)} ${a.user_agent ? `· <code>${esc(a.user_agent)}</code>` : ""}</td>
+          </tr>
+        `).join("") : `<tr><td colspan="5" class="muted">${esc(T.noAlerts)}</td></tr>`}
+      </tbody>
+    </table>
+  `;
+  document.getElementById("wl-btn").onclick = async () => {
+    await NexPanel.api("/whitelist/toggle", { method: "POST", body: { line_id: l.id, username: l.username } });
+    renderLineTab();
+  };
+}
+
+async function renderMain() {
+  document.body.classList.remove("widget-mode");
+  const st = await NexPanel.api("/status");
+  if (st && st.language && UI[st.language]) T = UI[st.language];
+  const s = st.stats_24h || {};
+  const anyBlock = st.mode && (st.mode.block_restream_ua || st.mode.block_ip_hop || st.mode.block_rapid_scan);
+  const wlSet = new Set((st.whitelist || []).map((w) => w.line_id));
+
+  app.innerHTML = `
+    <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;">${esc(T.title)}</h2>
+        <div class="muted">${esc(T.sub)}</div>
+      </div>
+      <span class="pill ${anyBlock ? "pill-ok" : "pill-amber"}">${esc(anyBlock ? T.modeBlock : T.modeAlert)}</span>
+    </div>
+
+    <div class="grid4">
+      <div class="stat"><div class="stat-num c-amber">${s.total || 0}</div><div class="muted">${esc(T.alerts24)}</div></div>
+      <div class="stat"><div class="stat-num c-red">${s.blocked || 0}</div><div class="muted">${esc(T.blocked24)}</div></div>
+      <div class="stat"><div class="stat-num c-red">${s.ua || 0}</div><div class="muted">${esc(T.ua24)}</div></div>
+      <div class="stat"><div class="stat-num c-sky">${s.hop || 0}</div><div class="muted">${esc(T.hop24)}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 style="margin:0;">${esc(T.recentTitle)}</h3>
+        <button type="button" id="clear-btn">${esc(T.clearBtn)}</button>
+      </div>
+      <table>
+        <thead><tr><th>${esc(T.thTime)}</th><th>${esc(T.thLine)}</th><th>${esc(T.thRule)}</th><th>${esc(T.thAct)}</th><th>${esc(T.thIp)}</th><th>${esc(T.thDetail)}</th><th>${esc(T.thOp)}</th></tr></thead>
+        <tbody>
+          ${(st.alerts || []).length ? st.alerts.map((a) => `
+            <tr>
+              <td class="muted">${fmtDt(a.created_at)}</td>
+              <td><b>${esc(a.username)}</b></td>
+              <td>${ruleBadge(a.rule)}</td>
+              <td>${actBadge(a.action)}</td>
+              <td>${esc(a.ip)} ${esc(a.country)}</td>
+              <td class="muted">${esc(a.detail)}${a.user_agent ? `<br/><code>${esc(a.user_agent)}</code>` : ""}</td>
+              <td><button type="button" onclick="toggleWl(${a.line_id}, '${esc(a.username)}')">${esc(wlSet.has(a.line_id) ? T.wlRem : T.wlAdd)}</button></td>
+            </tr>
+          `).join("") : `<tr><td colspan="7" class="muted">${esc(T.noAlerts)}</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">${esc(T.wlTitle)}</h3>
+      <table>
+        <thead><tr><th>${esc(T.thLine)}</th><th>${esc(T.thTime)}</th><th>${esc(T.thOp)}</th></tr></thead>
+        <tbody>
+          ${(st.whitelist || []).length ? st.whitelist.map((w) => `
+            <tr>
+              <td><b>${esc(w.username || "#" + w.line_id)}</b></td>
+              <td class="muted">${fmtDt(w.created_at)}</td>
+              <td><button type="button" onclick="toggleWl(${w.line_id}, '${esc(w.username)}')">${esc(T.wlRem)}</button></td>
+            </tr>
+          `).join("") : `<tr><td colspan="3" class="muted">${esc(T.noWl)}</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  window.toggleWl = async (lid, uname) => {
+    await NexPanel.api("/whitelist/toggle", { method: "POST", body: { line_id: lid, username: uname } });
+    renderMain();
+  };
+
+  document.getElementById("clear-btn").onclick = async () => {
+    await NexPanel.api("/alerts/clear", { method: "POST", body: {} });
+    renderMain();
+  };
+}
+
+function route() {
+  const hash = (window.location.hash || "").split("?")[0];
+  if (hash === "#/widget" || hash === "#widget") renderWidget();
+  else if (hash === "#/line" || hash === "#line") renderLineTab();
+  else renderMain();
+}
+
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
